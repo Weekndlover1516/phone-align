@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Phone Align</title>
+<meta name="claude:search" content="A phone wheel alignment tool: the phone sits in a 3D-printed jig on each rim and the app reads toe, camber and caster from its gyroscope and accelerometer. A top-view car diagram shows each wheel's angles in or out of spec; tap a wheel to see where to place the jig and adjust it live. Like a garage alignment rack readout on a phone.">
+<meta name="theme-color" content="#e6e7e1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1e22" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#e6e7e1,#1b1e22);--panel:light-dark(#f6f6f1,#25292e);--ink:light-dark(#15181c,#eceee8);--mute:light-dark(#5a6068,#a2a8ae);
+ --line:light-dark(#c8cac2,#3a3f45);--yel:#f2c200;--yink:#15181c;--ok:light-dark(#12804a,#3ccf86);--bad:light-dark(#c4262d,#ff6b6b);--warn:light-dark(#a86400,#ffb347);
+ --tyre:light-dark(#2a2d31,#0f1113);--body:light-dark(#d4d6cf,#30353b);--f:"Barlow",system-ui,sans-serif;--fc:"Barlow Condensed","Barlow",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--f);-webkit-tap-highlight-color:transparent}
+body{overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:var(--fc);font-weight:700;line-height:1.05;margin:0}
+h2{font-size:28px}h3{font-size:20px;margin:18px 0 6px}
+p{margin:6px 0}.mute{color:var(--mute)}
+button{font:600 16px/1 var(--f);min-height:48px;padding:0 18px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.go{background:var(--yel);color:var(--yink);border-color:var(--yel)}
+button.quiet{border-color:var(--line)}
+button.danger{border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input,select{font:16px var(--f);background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:10px;min-height:48px;width:100%}
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+.num{font-family:var(--fc);font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 6px;max-width:720px;margin:auto}
+.car-pick{flex:1;display:flex;align-items:center;gap:6px;border:0;padding:0;min-height:44px;justify-content:flex-start;font:700 22px var(--fc)}
+.car-pick svg{width:16px;height:16px}
+.icon{width:48px;padding:0;border-color:transparent;display:grid;place-items:center}.icon svg{width:24px;height:24px}
+#dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}#dot.on{background:var(--ok)}#dot.off{background:var(--bad)}
+.view{max-width:720px;margin:auto;padding:0 14px 40px}
+</style>
+<header class="top">
+  <button class="car-pick" id="carBtn" aria-label="Choose car"><span id="carName">My car</span><svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  <span id="dot" title="Sensors"></span>
+  <button class="icon" id="histBtn" aria-label="History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>
+  <button class="icon" id="setBtn" aria-label="Setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+
+<style>
+#banner{margin:6px 0 4px;padding:12px 14px;border-radius:12px;background:var(--panel);border-left:6px solid var(--yel)}
+#banner b{display:block;font-family:var(--fc);font-size:19px}
+.diagram{position:relative}
+#car{width:100%;max-width:440px;display:block;margin:0 auto;touch-action:manipulation}
+#car .wh{cursor:pointer}
+#car .wh:focus{outline:none}#car .wh:focus-visible .hit{stroke:var(--yel);stroke-width:4}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:4px 0 14px;background:var(--line);border-radius:12px;overflow:hidden}
+.sum div{background:var(--panel);padding:10px 8px;text-align:center}
+.sum span{display:block;font-size:13px;color:var(--mute)}
+.sum b{font:700 24px var(--fc)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:2px solid var(--ink);border-radius:12px;overflow:hidden;margin-bottom:10px}
+.modes button{border:0;border-radius:0;min-height:44px}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#goBtn{width:100%;min-height:64px;font-size:21px;border-radius:14px}
+#goSub{text-align:center;font-size:14px;margin-top:6px}
+</style>
+<main id="v-home" class="view">
+  <div id="banner" hidden></div>
+  <div class="diagram"><svg id="car" viewBox="0 0 440 480" role="group" aria-label="Car seen from above. Tap a wheel."></svg></div>
+  <div class="sum" id="sum"></div>
+  <div class="modes" role="group" aria-label="What to measure">
+    <button data-m="toe" aria-pressed="true">Toe</button><button data-m="camber" aria-pressed="false">Camber</button><button data-m="both" aria-pressed="false">Both</button>
+  </div>
+  <button class="go" id="goBtn">Measure all four wheels</button>
+  <p class="mute" id="goSub"></p>
+  <p style="text-align:center;margin-top:2px"><button class="quiet" id="helpBtn" style="min-height:44px">How to place the jig</button></p>
+</main>
+
+<style>
+.list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.item{display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:12px;padding:12px}
+.item .grow{flex:1}.item b{font-family:var(--fc);font-size:19px}
+.item small{display:block;color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.backbar{display:flex;align-items:center;gap:10px;margin:4px 0 8px}
+</style>
+<main id="v-history" class="view" hidden>
+  <div class="backbar"><button class="quiet" data-back>Back</button><h2>History</h2></div>
+  <p class="mute" id="histCar"></p>
+  <div class="list" id="histList"></div>
+  <div class="row" style="margin-top:14px"><button class="quiet" id="expBtn">Download all (JSON)</button><button class="quiet" id="copyBtn">Copy latest as text</button></div>
+  <p class="mute" id="expMsg"></p>
+</main>
+
+<style>
+.card{background:var(--panel);border-radius:14px;padding:14px;margin:12px 0}
+.steps{display:flex;flex-direction:column;gap:8px}
+.step{display:flex;gap:12px;align-items:center}
+.step i{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:700 15px var(--fc);font-style:normal}
+.step.done i{background:var(--ok);border-color:var(--ok);color:#fff}
+.step .grow{flex:1}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.sw input{width:24px;min-height:24px;accent-color:var(--ink)}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.sens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sens b{font:700 20px var(--fc)}
+</style>
+<main id="v-setup" class="view" hidden>
+  <div class="backbar"><button class="quiet" data-back>Back</button><h2>Setup</h2></div>
+  <section class="card">
+    <h3 style="margin-top:0">First-time calibration</h3>
+    <p class="mute">Do these once. Each takes under a minute.</p>
+    <div class="steps" id="calSteps"></div>
+    <p id="calMsg" class="mute"></p>
+  </section>
+  <section class="card">
+    <h3 style="margin-top:0">Car</h3>
+    <div class="grid2">
+      <div><label for="cName">Name</label><input id="cName"></div>
+      <div><label for="cRim">Rim size (inches)</label><input id="cRim" type="number" inputmode="decimal"></div>
+    </div>
+    <div style="margin-top:10px"><label for="cPreset">Factory spec</label><select id="cPreset"></select></div>
+    <details style="margin-top:6px"><summary>Targets and tolerances (degrees)</summary><div class="grid2" id="cSpec"></div></details>
+    <div class="row" style="margin-top:10px"><button class="quiet" id="carAdd">Add another car</button><button class="danger" id="carDel">Delete this car</button></div>
+  </section>
+  <section class="card">
+    <h3 style="margin-top:0">Options</h3>
+    <div class="sw"><span>Voice prompts</span><input type="checkbox" id="oVoice"></div>
+    <div class="sw"><span>Degrees and minutes (0°18′) instead of decimals</span><input type="checkbox" id="oDm"></div>
+    <div class="sw"><span>Always take flip readings (most accurate, twice the steps)</span><input type="checkbox" id="oPrec"></div>
+    <div class="sw"><span>Body reference on sills (rear toe per wheel, thrust angle)</span><input type="checkbox" id="oBody"></div>
+  </section>
+  <section class="card">
+    <h3 style="margin-top:0">Live sensors</h3>
+    <div class="sens"><div><label>Heading</label><b id="sH" class="num">--</b></div><div><label>Tilt (camber)</label><b id="sC" class="num">--</b></div>
+    <div><label>Jig level</label><b id="sL" class="num">--</b></div><div><label>Update rate</label><b id="sR" class="num">--</b></div></div>
+    <p class="mute" id="sInfo"></p>
+  </section>
+  <section class="card">
+    <h3 style="margin-top:0">Try it without the car</h3>
+    <p class="mute">Fills this car with a sample result so you can explore the screens. Clear it afterwards.</p>
+    <div class="row"><button class="quiet" id="sample">Load sample result</button><button class="danger" id="wipe">Clear this car's results</button></div>
+  </section>
+</main>
+
+<style>
+.sheet-bg{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:20}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:20px 20px 0 0;max-height:92vh;overflow:auto;padding:8px 16px calc(20px + env(safe-area-inset-bottom));max-width:720px;margin:auto;box-shadow:0 -8px 30px rgb(0 0 0/.25)}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.sheet h2{display:flex;justify-content:space-between;align-items:center}
+.tabs2{display:flex;gap:6px;margin:10px 0}
+.tabs2 button{flex:1;min-height:40px;border-color:var(--line)}
+.tabs2 button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+#place{width:100%;max-width:280px;display:block;margin:auto}
+.tips{margin:8px 0 0;padding-left:20px}.tips li{margin:4px 0}
+.gauge{margin:12px 0}
+.gauge .lab{display:flex;justify-content:space-between;align-items:baseline}
+.gauge .lab b{font:700 30px var(--fc)}
+.gtrack{position:relative;height:22px;border-radius:6px;background:var(--panel);border:2px solid var(--line);margin-top:4px;overflow:hidden}
+.gband{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--ok) 28%,transparent)}
+.gmid{position:absolute;top:0;bottom:0;width:2px;background:var(--ok)}
+.gneedle{position:absolute;top:-2px;bottom:-2px;width:6px;margin-left:-3px;border-radius:3px;background:var(--ink)}
+.acts{display:grid;gap:8px;margin-top:14px}
+</style>
+<div id="sheetBg" class="sheet-bg" hidden></div>
+<section id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle">
+  <div class="grab"></div>
+  <h2><span id="shTitle"></span><button class="quiet" id="shClose" style="min-height:40px">Close</button></h2>
+  <div id="shBody"></div>
+</section>
+
+<style>
+#ov{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
+#stageWrap{flex:1;display:grid;place-items:center;overflow:hidden}
+#stage{width:min(94vw,calc(100vh - 150px));aspect-ratio:1;display:flex;flex-direction:column;justify-content:center;gap:12px;transition:transform .35s}
+#ovHead{display:flex;align-items:center;gap:12px}
+#ovMini{width:70px;flex:none}
+#ovCount{font:600 18px var(--fc);color:var(--mute)}
+#ovText{font:700 clamp(24px,7.4vw,40px)/1.12 var(--fc)}
+#ovStat{font:600 clamp(18px,5vw,26px) var(--f)}
+#ovStat.hold{color:var(--warn)}#ovStat.cap{color:var(--ok)}
+.prog{height:12px;background:var(--panel);border-radius:6px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--yel)}
+#ovLevel{display:flex;align-items:center;gap:10px;font:600 16px var(--f)}
+#ovLevel .lt{position:relative;flex:1;height:18px;border-radius:9px;background:var(--panel);border:2px solid var(--line)}
+#ovLevel .lt i{position:absolute;top:1px;width:12px;height:12px;border-radius:50%;margin-left:-6px;background:var(--ink);left:50%}
+#ovLevel .lt s{position:absolute;left:calc(50% - 10%);width:20%;top:0;bottom:0;background:color-mix(in srgb,var(--ok) 25%,transparent)}
+#ovBig{font:700 clamp(64px,22vw,120px)/1 var(--fc);font-variant-numeric:tabular-nums}
+.ovBtns{display:flex;gap:8px;padding:10px 14px calc(14px + env(safe-area-inset-bottom));justify-content:center;flex-wrap:wrap}
+.ovBtns button{flex:1;max-width:220px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:60;font-weight:600;max-width:90vw}
+</style>
+<div id="ov" hidden aria-live="polite">
+  <div id="stageWrap"><div id="stage">
+    <div id="ovHead"><svg id="ovMini" viewBox="40 0 360 480"></svg><div><div id="ovCount"></div><div id="ovTitle" style="font:700 20px var(--fc)"></div></div></div>
+    <div id="ovText"></div><div id="ovPlace" style="max-width:190px"></div>
+    <div id="ovBig" hidden></div>
+    <div id="ovStat"></div>
+    <div class="prog"><i id="ovProg"></i></div>
+    <div id="ovLevel" hidden><span id="ovLvTxt">Level</span><div class="lt"><s></s><i id="ovBub"></i></div></div>
+    <div class="gauge" id="ovGauge" hidden></div>
+  </div></div>
+  <div class="ovBtns" id="ovBtns"></div>
+</div>
+<div id="toast" hidden></div>
+<div id="nosens" hidden></div>
+
+<script>
+{
+/* ================= storage ================= */
+const KEY='phoneAlign.v2';
+const SPECS={
+ none:{name:'No spec (zero targets)',s:{fToe:0,fToeTol:0.15,rToe:0,rToeTol:0.15,fCam:0,fCamTol:0.5,rCam:0,rCamTol:0.5,cas:0,casTol:1,thrTol:0.1}},
+ e36:{name:'BMW E36, standard suspension (from 1995)',s:{fToe:0.30,fToeTol:0.133,rToe:0.40,rToeTol:0.10,fCam:-0.50,fCamTol:0.50,rCam:-1.667,rCamTol:0.25,cas:3.867,casTol:0.5,thrTol:0.05}},
+};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const newCar=(name='My car')=>({id:uid(),name,rim:16,preset:'none',spec:{...SPECS.none.s}});
+let st;
+function load(){
+  let s=null;try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+  if(!s){const c=newCar();s={set:{scale:1,bias:0,sign:1,jigYaw:0,jigYawN:0,jigCam:0,jigCamN:0,voice:true,dm:false,prec:false,body:false,floor:null},cars:[c],carId:c.id,res:{},hist:{},mode:'toe'};
+    try{const o=JSON.parse(localStorage.getItem('phoneAlign.v1')||'null');if(o){Object.assign(s.set,{scale:o.scale||1,bias:o.bias||0,sign:o.sign||1,jigYaw:o.jigYaw||0,jigCam:o.jigCam||0,voice:o.voice!==false,dm:!!o.dm});c.rim=o.rim||16}}catch(e){}}
+  return s}
+st=load();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const car=()=>st.cars.find(c=>c.id===st.carId)||st.cars[0];
+const R=()=>(st.res[car().id]||(st.res[car().id]={}));
+
+/* ================= helpers ================= */
+const $=id=>document.getElementById(id);
+const D=180/Math.PI,rad=x=>x/D;
+const w180=a=>((a+180)%360+360)%360-180;
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))};
+const W={FL:'Front left',FR:'Front right',RL:'Rear left',RR:'Rear right',SL:'Left sill',SR:'Right sill'};
+const WH=['FL','FR','RL','RR'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fa(x,dp=2,plus=true){if(x==null||isNaN(x))return'--';const sg=x<0?'−':plus?'+':'';const t=Math.abs(x);
+  if(st.set.dm){let d=Math.floor(t),m=Math.round((t-d)*60);if(m===60){d++;m=0}return`${sg}${d}°${String(m).padStart(2,'0')}′`}return sg+t.toFixed(dp)+'°'}
+const mm=x=>(car().rim*25.4*Math.sin(rad(x))).toFixed(1)+' mm';
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':new Date(t).toLocaleDateString()};
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
+const spec=()=>car().spec;
+function tgt(kind,w){const s=spec(),f=w[0]==='F';
+  if(kind==='toe')return{t:(f?s.fToe:s.rToe)/2,tol:(f?s.fToeTol:s.rToeTol)/2};
+  if(kind==='tot')return{t:f?s.fToe:s.rToe,tol:f?s.fToeTol:s.rToeTol};
+  if(kind==='cam')return{t:f?s.fCam:s.rCam,tol:f?s.fCamTol:s.rCamTol};
+  if(kind==='cas')return{t:s.cas,tol:s.casTol};
+  return{t:0,tol:s.thrTol}}
+const inSpec=(v,k,w)=>{const g=tgt(k,w);return Math.abs(v-g.t)<=g.tol+1e-9};
+
+/* ================= sensors ================= */
+const S={on:false,U:null,A:0,prevR:null,buf:[],gbuf:[],nO:0,nM:0,lastO:0,absolute:false,sim:false};
+function rotM(a,b,g){a=rad(a);b=rad(b);g=rad(g);const cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
+  return[[cA*cG-sA*sB*sG,-cB*sA,cG*sA*sB+cA*sG],[cG*sA+cA*sB*sG,cA*cB,sA*sG-cA*cG*sB],[-cB*sG,sB,cB*cG]]}
+function ingestR(Rm,t){let dA=0;const P=S.prevR;
+  if(P){const d=(i,j)=>Rm[i][0]*P[j][0]+Rm[i][1]*P[j][1]+Rm[i][2]*P[j][2];dA=Math.atan2(d(1,0)-d(0,1),d(0,0)+d(1,1))*D}
+  S.prevR=Rm;S.A+=dA;const zx=Rm[0][2],zy=Rm[1][2],m=Math.hypot(zx,zy),hz=Math.atan2(zy,zx)*D;
+  if(S.U==null)S.U=hz;else{const pred=S.U+dA;S.U=m>0.4?hz+360*Math.round((pred-hz)/360):pred}
+  S.buf.push([t,S.U,S.A]);S.nO++;S.lastO=t;trim(S.buf,t)}
+function ingestG(g,t){S.gbuf.push([t,g.map(v=>v*st.set.sign)]);S.nM++;trim(S.gbuf,t)}
+function trim(b,t){while(b.length&&t-b[0][0]>5000)b.shift()}
+function onOri(e){if(e.alpha==null)return;if(e.absolute)S.absolute=true;ingestR(rotM(e.alpha,e.beta,e.gamma),performance.now())}
+function onMot(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;ingestG([a.x,a.y,a.z],performance.now())}
+const camberOf=g=>-Math.atan2(g[2]-st.set.bias,Math.hypot(g[0],g[1]))*D;
+const slopeOf=g=>Math.atan2(g[1],Math.hypot(g[0],g[2]-st.set.bias))*D;
+function win(ms){const t=performance.now(),b=S.buf.filter(s=>t-s[0]<=ms);return{U:b.map(s=>s[1]),A:b.map(s=>s[2]),G:S.gbuf.filter(s=>t-s[0]<=ms).map(s=>s[1])}}
+function tiltSd(G){if(G.length<5)return 99;const n=G.map(g=>{const m=Math.hypot(...g);return g.map(v=>v/m)});return Math.max(...[0,1,2].map(i=>sd(n.map(v=>v[i]))))*D}
+const magSd=G=>G.length<5?99:sd(G.map(g=>Math.hypot(...g)));
+const meanG=G=>[0,1,2].map(i=>mean(G.map(g=>g[i])));
+let actx=null,wake=null;
+function beep(f=1046,ms=140){try{if(actx){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.value=.25;o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+ms/1000)}}catch(e){}try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function say(t){if(!st.set.voice||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+async function start(){
+  try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}
+  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)await DeviceMotionEvent.requestPermission();
+      if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
+  if(!S.on){addEventListener('deviceorientation',onOri);addEventListener('devicemotion',onMot);S.on=true;
+    setTimeout(()=>{if(!S.nO&&!S.nM&&!S.sim)sensorProblem()},2500)}
+  try{wake=await navigator.wakeLock.request('screen')}catch(e){}
+}
+document.addEventListener('visibilitychange',async()=>{if(S.on&&document.visibilityState==='visible'){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}});
+function sensorProblem(){$('dot').className='off';
+  const msg=location.protocol!=='https:'&&location.hostname!=='localhost'?'This page must be opened over https for the phone to share its motion sensors.':'No motion data. Open this page directly in Chrome (not inside another app or preview), then try again.';
+  showBanner('Sensors not available',msg,true)}
+let bannerSticky=false;
+function showBanner(t,m,sticky){if(sticky)bannerSticky=true;const b=$('banner');b.innerHTML=`<b>${esc(t)}</b>${esc(m)}`;b.hidden=false}
+
+/* ================= wording ================= */
+const TOE_PLACE='level along the top of the rim, both tips on the lip';
+const CAM_PLACE='upright on the front edge of the rim, both tips on the lip';
+const TX={
+ toeA:w=>w[0]==='S'?[`${W[w]}: jig level against a flat, straight part of the sill.`,`${W[w]}.`]:[`${W[w]}: ${TOE_PLACE}.`,`${W[w]}. Level on top.`],
+ toeB:w=>[`Flip it end for end on the same two spots.`,'Flip it end for end.'],
+ camA:w=>[`${W[w]}: ${CAM_PLACE}.`,`${W[w]}. Upright.`],
+ camB:w=>[`Turn it upside down on the same two spots.`,'Turn it upside down.'],
+ flOut:w=>[`${W[w]}: lay the jig on its tips on the floor next to the tyre, phone top pointing away from the car.`,'Floor, phone top out.'],
+ flIn:w=>[`Spin it round on the same spot, phone top toward the car.`,'Spin it round.'],
+ close:()=>[`Front left again: ${TOE_PLACE}. This closes the lap.`,'Front left again to finish.'],
+ cHL:w=>[`Steer about 20° left. ${W[w]}: ${TOE_PLACE}.`,'Steer left, level on top.'],
+ cCL:w=>[`Same steering. Now ${CAM_PLACE}.`,'Now upright.'],
+ cHR:w=>[`Steer about 20° right. ${W[w]}: ${TOE_PLACE}.`,'Steer right, level on top.'],
+ cCR:w=>[`Same steering. Now ${CAM_PLACE}.`,'Now upright.'],
+ flatUp:()=>['Take the phone out of the jig. Lay it flat on a solid table, screen up.','Phone flat, screen up.'],
+ flatDn:()=>['Flip the phone over on the same spot, screen down.','Screen down.'],
+ scA:()=>['Jig flat against a wall, phone right way up. Mark where it sits.','Jig against the wall.'],
+ scB:()=>['Lift it, turn it one full turn clockwise, and put it back on the same spot.','One full turn clockwise, then back on the wall.'],
+ anchor:w=>[`${W[w]}: ${TOE_PLACE}. This is the reference.`,`${W[w]}, reference.`],
+};
+const KIND={toeA:'toe',toeB:'toe',close:'toe',anchor:'toe',cHL:'toe',cHR:'toe',scA:'toe',scB:'toe',camA:'cam',camB:'cam',cCL:'cam',cCR:'cam',flOut:'floor',flIn:'floor',flatUp:'flat',flatDn:'flat'};
+const flipped=k=>k==='toeB'||k==='camB';
+const mk=(kind,w='')=>{const[t,s]=TX[kind](w);return{key:w?w+'.'+kind:kind,kind,w,text:t,say:s}};
+
+/* ================= runner (measuring overlay) ================= */
+const RN={on:false};
+function overlay(on){$('ov').hidden=!on;document.body.style.overflow=on?'hidden':'';
+  if(on){try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})).catch(()=>{})}catch(e){}}
+  else{try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}}
+function run(title,steps,done){
+  start();
+  Object.assign(RN,{on:true,live:false,title,steps,done,i:0,caps:{},phase:'count',t0:performance.now(),force:false});
+  overlay(true);$('ovTitle').textContent=title;$('ovBig').hidden=true;$('ovGauge').hidden=true;$('ovProg').parentNode.hidden=false;
+  $('ovBtns').innerHTML='<button class="quiet" id="ovBack">Back</button><button class="quiet" id="ovNow">Capture</button><button class="danger" id="ovStop">Stop</button>';
+  $('ovBack').onclick=()=>{if(RN.i>0){RN.i--;delete RN.caps[RN.steps[RN.i].key];RN.phase='count';RN.t0=performance.now();announce()}};
+  $('ovNow').onclick=()=>{RN.force=true;RN.phase='still'};
+  $('ovStop').onclick=()=>{stopRun();say('')};
+  announce();tick()}
+function announce(){const s=RN.steps[RN.i];$('ovText').textContent=s.text;$('ovCount').textContent=`Step ${RN.i+1} of ${RN.steps.length}`;
+  $('ovMini').innerHTML=carSVG({mini:true,hl:s.w==='SL'?'RL':s.w==='SR'?'RR':(s.kind==='close'?'FL':s.w)});
+  const k=KIND[s.kind],pw=s.kind==='close'?'FL':s.w;$('ovPlace').innerHTML=(k==='toe'||k==='cam')&&WH.includes(pw)?placeSVG(pw,k==='toe'?'toe':'cam').replace('id="place"','class="ovp"'):'';say(s.say)}
+function stopRun(){RN.on=false;RN.live=false;clearTimeout(RN.tm);overlay(false)}
+function setStat(t,c){const e=$('ovStat');e.textContent=t;e.className=c||''}
+function levelInfo(kind,G){if(!G.length)return null;const g=meanG(G),y=slopeOf(g);
+  if(kind==='toe')return{v:y,ok:Math.abs(y)<3,txt:`Level ${Math.abs(y).toFixed(1)}°`};
+  if(kind==='cam'){const u=90-Math.abs(y);return{v:u*(y<0?-1:1),ok:Math.abs(u)<6,txt:`Upright ${Math.abs(u).toFixed(1)}°`}}
+  return null}
+function tick(){
+  if(!RN.on||RN.live)return;
+  const s=RN.steps[RN.i],now=performance.now(),k=KIND[s.kind],needO=k==='toe';
+  const w=win(700),Usd=needO?(w.U.length>4?sd(w.U):99):0,Gs=tiltSd(w.G),Ms=magSd(w.G);
+  const lv=levelInfo(k,w.G);showLevel(lv);
+  const still=Usd<0.03&&Gs<0.3&&Ms<0.15,moving=(w.U.length>4&&Math.max(...w.U)-Math.min(...w.U)>3)||Gs>1.5||Ms>0.8;
+  if(!S.nO&&!S.nM&&!S.sim)setStat('Waiting for sensors…','hold');
+  else if(needO&&now-S.lastO>1500&&!S.sim)setStat('No gyro data yet…','hold');
+  else if(RN.phase==='count'){const left=Math.ceil((2500-(now-RN.t0))/1000);setStat(left>0?`Place the jig… ${left}`:'Place the jig','hold');if(left<=0)RN.phase='still'}
+  else if(RN.phase==='move'){setStat('Move to the next position','hold');if(moving||now-RN.t0>25000)RN.phase='still'}
+  else if(RN.phase==='still'){$('ovProg').style.width='0';
+    if(lv&&!lv.ok&&!RN.force)setStat(k==='toe'?'Level the jig':'Stand the jig upright','hold');
+    else{setStat(still?'Hold still…':'Let it settle','hold');if(still||RN.force){RN.phase='cap';RN.c0=now}}}
+  else if(RN.phase==='cap'){const p=Math.min(1,(now-RN.c0)/1500);$('ovProg').style.width=(p*100)+'%';setStat('Measuring…','cap');
+    if(!RN.force&&(Usd>0.08||Gs>0.5||Ms>0.3))RN.phase='still';
+    else if(p>=1){const c=win(1500);if(needO&&!c.U.length){RN.phase='still'}else{
+      RN.caps[s.key]={t:now-750,U:c.U.length?mean(c.U):null,A:c.A.length?mean(c.A):null,g:meanG(c.G)};
+      beep();RN.force=false;$('ovProg').style.width='0';RN.i++;
+      if(RN.i>=RN.steps.length){const caps=RN.caps,d=RN.done;stopRun();say('Done.');d(caps);return}
+      RN.phase='move';RN.t0=now;announce()}}}
+  RN.tm=setTimeout(tick,100)}
+function showLevel(lv){const e=$('ovLevel');if(!lv){e.hidden=true;return}e.hidden=false;$('ovLvTxt').textContent=lv.txt;$('ovLvTxt').className=lv.ok?'ok':'warn';
+  $('ovBub').style.left=(50+Math.max(-48,Math.min(48,lv.v*5)))+'%'}
+/* keep overlay text upright whichever way the phone is turned */
+let rot=0;setInterval(()=>{if($('ov').hidden)return;const G=win(400).G;if(G.length<3)return;const g=meanG(G),m=Math.hypot(...g);if(Math.abs(g[2])/m>0.8)return;
+  const a=Math.atan2(g[0],g[1])*D;let tgtR=Math.round(a/90)*90;if(Math.abs(w180(a-rot))<55)tgtR=rot;
+  if(tgtR!==rot){rot=((tgtR%360)+360)%360;$('stage').style.transform=`rotate(${rot}deg)`}},250);
+
+/* ================= solving ================= */
+function solveToe(c){
+  const a0=c['FL.toeA'],k=st.set.scale,sc=x=>x.U-(1-k)*(x.A-a0.A);
+  let drift=0,closure=null;
+  if(c.close){closure=w180(sc(c.close)-sc(a0));drift=closure/((c.close.t-a0.t)/1000)}
+  const cor=x=>sc(x)-drift*(x.t-a0.t)/1000,psi={},e=[];
+  for(const w of Object.keys(W)){const A=c[w+'.toeA'],B=c[w+'.toeB'];if(!A)continue;
+    const a=cor(A);if(B){let b=cor(B);b+=360*Math.round((a-b)/360);psi[w]=(a+b)/2;e.push((a-b)/2)}else psi[w]=a-st.set.jigYaw}
+  if(e.length){const n=st.set.jigYawN;st.set.jigYaw=(st.set.jigYaw*n+mean(e)*e.length)/(n+e.length);st.set.jigYawN=Math.min(n+e.length,40)}
+  return{psi,closure,drift,dur:c.close?(c.close.t-a0.t)/1000:null,flips:e.length>0,time:Date.now()}}
+function toeFrom(psi){
+  const f=w=>w[1]==='L'?psi[w]-90:psi[w]+90;
+  const o={fTot:w180(f('FR')-f('FL')),rTot:w180(f('RR')-f('RL'))};
+  const thr=f('RL')+w180(f('RR')-f('RL'))/2;o.FL=w180(thr-f('FL'));o.FR=w180(f('FR')-thr);
+  if(psi.SL!=null&&psi.SR!=null){const cen=f('SL')+w180(f('SR')-f('SL'))/2;o.thrust=w180(thr-cen);o.RL=w180(cen-f('RL'));o.RR=w180(f('RR')-cen)}
+  else{o.RL=o.RR=o.rTot/2;o.split=true}
+  return o}
+function solveCam(c){const out={},e=[];
+  for(const w of WH){const A=c[w+'.camA'],B=c[w+'.camB'];if(!A)continue;const a=camberOf(A.g);
+    if(B){const b=camberOf(B.g);out[w]=(a+b)/2;e.push((a-b)/2)}else out[w]=a-st.set.jigCam}
+  if(e.length){const n=st.set.jigCamN;st.set.jigCam=(st.set.jigCam*n+mean(e)*e.length)/(n+e.length);st.set.jigCamN=Math.min(n+e.length,40)}
+  return out}
+const partner={FL:'FR',FR:'FL',RL:'RR',RR:'RL'};
+function floorComp(w){const f=st.set.floor;if(!f)return 0;const p=f.phi[w],q=f.phi[partner[w]];return p==null?0:q==null?p:(p-q)/2}
+function solveCas(c,w){const hL=c[w+'.cHL'],hR=c[w+'.cHR'],cL=camberOf(c[w+'.cCL'].g),cR=camberOf(c[w+'.cCR'].g);
+  const d=w180((hL.U-hR.U)-(1-st.set.scale)*(hL.A-hR.A));
+  let cas=Math.atan((Math.sin(rad(cL))-Math.sin(rad(cR)))/(2*Math.sin(rad(d/2))))*D;if(w==='FR')cas=-cas;return{cas,sweep:d,time:Date.now()}}
+
+/* current values for display */
+function current(){const r=viewing||R(),o=r.toe?toeFrom(r.toe.psi):null;return{o,cam:r.cam||{},cas:r.cas||{},toeTime:r.toe&&r.toe.time,r}}
+let viewing=null;
+
+/* ================= drawing ================= */
+function carSVG(opt={}){
+  const X={FL:[118,128],FR:[322,128],RL:[118,370],RR:[322,370]},k=10,cur=opt.mini?null:current();
+  let s=`<g transform="translate(40 10)"><path d="M128 40c10-14 94-14 104 0 14 20 22 60 22 100v220c0 34-8 64-22 76-12 10-92 10-104 0-14-12-22-42-22-76V140c0-40 8-80 22-100z" fill="var(--body)" stroke="var(--ink)" stroke-width="3"/>
+  <path d="M136 132c14-10 74-10 88 0l-8 46c-24-6-48-6-72 0z" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>
+  <path d="M142 330c12 8 64 8 76 0l6 38c-30 8-58 8-88 0z" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>
+  <path d="M180 12l-12 16h24z" fill="var(--ink)"/></g>`;
+  if(!opt.mini)s+=`<text x="252" y="22" font-size="13" fill="var(--mute)">front</text>`;
+  for(const w of WH){const[x,y]=X[w],L=w[1]==='L';
+    let toe=null,cam=null,state='none';
+    if(cur){if(cur.o&&!(cur.o.split&&w[0]==='R'))toe=cur.o[w];cam=cur.cam[w]!=null?cur.cam[w]+floorComp(w):null;
+      const chk=[];if(toe!=null)chk.push(inSpec(toe,'toe',w));if(cam!=null)chk.push(inSpec(cam,'cam',w));if(chk.length)state=chk.every(Boolean)?'ok':'bad'}
+    const col=opt.hl===w?'var(--yel)':state==='ok'?'var(--ok)':state==='bad'?'var(--bad)':'var(--line)';
+    const ang=toe==null?0:(L?1:-1)*toe*k;
+    s+=`<g class="wh" data-w="${w}" ${opt.mini?'':`tabindex="0" role="button" aria-label="${W[w]}"`}>
+      <rect class="hit" x="${L?x-62:x-48}" y="${y-62}" width="110" height="124" rx="14" fill="transparent" stroke="none"/>
+      <g transform="translate(${x} ${y}) rotate(${ang})"><rect x="-17" y="-44" width="34" height="88" rx="9" fill="var(--tyre)" stroke="${col}" stroke-width="${opt.hl===w?6:4}"/>
+      <path d="M-17 -30h34M-17 -15h34M-17 0h34M-17 15h34M-17 30h34" stroke="${opt.hl===w?'var(--yel)':'#555b62'}" stroke-width="2" opacity=".6"/><path d="M0 -58v14" stroke="${col}" stroke-width="3"/></g>`;
+    if(!opt.mini){const tx=L?x-28:x+28,an=L?'end':'start';
+      s+=`<text x="${tx}" y="${y-30}" text-anchor="${an}" font-size="15" fill="var(--mute)" font-family="var(--fc)" font-weight="600">${w}</text>`;
+      s+=`<text x="${tx}" y="${y-4}" text-anchor="${an}" font-size="25" font-weight="700" font-family="var(--fc)" fill="${toe==null?'var(--mute)':inSpec(toe,'toe',w)?'var(--ok)':'var(--bad)'}">${toe==null?(cur.o&&cur.o.split&&w[0]==='R'?'':'toe --'):fa(toe)}</text>`;
+      if(cam!=null)s+=`<text x="${tx}" y="${y+20}" text-anchor="${an}" font-size="18" font-family="var(--fc)" font-weight="600" fill="${inSpec(cam,'cam',w)?'var(--ok)':'var(--bad)'}">${fa(cam,1)} cam</text>`;
+      if(cur.cas[w])s+=`<text x="${tx}" y="${y+40}" text-anchor="${an}" font-size="15" font-family="var(--fc)" fill="var(--mute)">cas ${fa(cur.cas[w].cas,1)}</text>`}
+    s+='</g>'}
+  if(!opt.mini)s+=`<text x="220" y="476" text-anchor="middle" font-size="12" fill="var(--mute)">wheel angles drawn ×${k}</text>`;
+  return s}
+function placeSVG(w,mode){
+  const L=w[1]==='L',front=L?-1:1; // viewer at the side: front of car is to the left for left wheels
+  const cx=180,cy=170,Rl=112,Rt=158;
+  let s=`<circle cx="${cx}" cy="${cy}" r="${Rt}" fill="var(--tyre)"/><circle cx="${cx}" cy="${cy}" r="${Rl+8}" fill="#9aa1a8"/><circle cx="${cx}" cy="${cy}" r="${Rl-6}" fill="#6c737b"/>`;
+  for(let i=0;i<5;i++)s+=`<rect x="${cx-9}" y="${cy-Rl+10}" width="18" height="${Rl-22}" rx="5" fill="#8a9198" transform="rotate(${i*72} ${cx} ${cy})"/>`;
+  s+=`<circle cx="${cx}" cy="${cy}" r="22" fill="#a7adb3"/><circle cx="${cx}" cy="${cy}" r="${Rl+1}" fill="none" stroke="var(--yel)" stroke-width="8" opacity=".9"/>`;
+  const half=47,r=Rl+1,JL=98,JW=48;
+  const tip=(x,y)=>`<circle cx="${x}" cy="${y}" r="9" fill="var(--yel)" stroke="var(--ink)" stroke-width="2.5"/>`;
+  if(mode==='toe'){const yy=cy-Math.sqrt(r*r-half*half);
+    s+=`<g opacity=".93"><rect x="${cx-JL/2}" y="${yy-JW/2}" width="${JL}" height="${JW}" rx="7" fill="#3478e6" stroke="var(--ink)" stroke-width="2"/><rect x="${cx-JL/2+6}" y="${yy-JW/2+5}" width="${JL-12}" height="${JW-10}" rx="4" fill="#1d2633"/></g>`+tip(cx-half,yy)+tip(cx+half,yy)+
+      `<path d="M${cx-half-14} ${yy-34}h${2*half+28}" stroke="var(--ok)" stroke-width="3" stroke-dasharray="6 5"/><text x="${cx}" y="${yy-42}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--yel)">level</text>`}
+  else{const xx=cx+front*Math.sqrt(r*r-half*half);
+    s+=`<g opacity=".93"><rect x="${xx-JW/2}" y="${cy-JL/2}" width="${JW}" height="${JL}" rx="7" fill="#3478e6" stroke="var(--ink)" stroke-width="2"/><rect x="${xx-JW/2+5}" y="${cy-JL/2+6}" width="${JW-10}" height="${JL-12}" rx="4" fill="#1d2633"/></g>`+tip(xx,cy-half)+tip(xx,cy+half)}
+  s+=`<g transform="translate(${front<0?52:308} 352)"><path d="M${-front*28} 0h${front*56}m${-front*12} -8l${front*12} 8l${-front*12} 8" stroke="var(--ink)" stroke-width="3" fill="none"/></g>
+   <text x="${front<0?52:308}" y="380" text-anchor="middle" font-size="13" fill="var(--mute)">front of car</text>`;
+  return`<svg id="place" viewBox="0 0 360 390" role="img" aria-label="Where to put the jig on the ${W[w].toLowerCase()} wheel">${s}</svg>`}
+function gauge(label,v,k,w){if(v==null)return'';const g=tgt(k,w),span=Math.max(g.tol*3,Math.abs(v-g.t)*1.15,0.05),p=x=>50+(x-g.t)/span*50;
+  const ok=inSpec(v,k,w);
+  return`<div class="gauge"><div class="lab"><span>${label}</span><b class="num ${ok?'ok':'bad'}">${fa(v)}</b></div>
+   <div class="gtrack"><div class="gband" style="left:${p(g.t-g.tol)}%;width:${p(g.t+g.tol)-p(g.t-g.tol)}%"></div><div class="gmid" style="left:${p(g.t)}%"></div><div class="gneedle" style="left:${Math.max(1,Math.min(99,p(v)))}%"></div></div>
+   <div class="lab mute" style="font-size:13px"><span>target ${fa(g.t)} ± ${fa(g.tol,2,false)}</span><span>${ok?'in spec':(v>g.t?'too high by ':'too low by ')+(ok?'':fa(Math.abs(Math.abs(v-g.t)-g.tol),2,false))}</span></div></div>`}
+
+/* ================= home ================= */
+function renderHome(){
+  $('carName').textContent=car().name;
+  $('car').innerHTML=carSVG();
+  const c=current(),o=c.o;
+  const cell=(n,v,ok,sub='')=>`<div><span>${n}</span><b class="num ${v==null?'':ok?'ok':'bad'}">${v==null?'--':fa(v)}</b>${sub?`<span>${sub}</span>`:''}</div>`;
+  $('sum').innerHTML=cell('Front toe',o&&o.fTot,o&&inSpec(o.fTot,'tot','F'),o?mm(o.fTot):'')+cell('Rear toe',o&&o.rTot,o&&inSpec(o.rTot,'tot','R'),o?mm(o.rTot):'')+
+    (o&&o.thrust!=null?cell('Thrust',o.thrust,Math.abs(o.thrust)<=spec().thrTol,o.thrust>0?'points left':'points right'):cell('Front L vs R',o?o.FL-o.FR:null,o&&Math.abs(o.FL-o.FR)<0.1,o?(Math.abs(o.FL-o.FR)<0.1?'steering centred':'make them equal'):''));
+  document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st.mode));
+  const m=st.mode,prec=precise(m),n=prec?(m==='both'?17:9):(m==='both'?9:5),secs=Math.round(n*9/60*2)/2;
+  $('goBtn').textContent=viewing?'Back to latest':m==='camber'?'Measure camber on all four':m==='both'?'Measure toe and camber':'Measure toe on all four';
+  $('goSub').textContent=viewing?`Viewing a saved result from ${new Date(viewing.time).toLocaleString()}`:
+    `${n} readings, about ${Math.max(1,Math.round(n*10/60))} min${prec?', with flip readings':''}. ${c.toeTime?'Last toe '+ago(c.toeTime)+'.':''}`.trim();
+  if(!st.set.scale_done||!st.set.bias_done){if(!bannerSticky)showBanner('First time?','Do the two quick calibrations in Setup (gear icon) first. They take about a minute.')}else if(!bannerSticky)$('banner').hidden=true;
+}
+const precise=m=>st.set.prec||((m==='toe'||m==='both')&&!st.set.jigYawN)||((m==='camber'||m==='both')&&!st.set.jigCamN);
+function lapSteps(m){const p=precise(m),s=[];const order=st.set.body&&m!=='camber'?['FL','FR','SR','RR','RL','SL']:['FL','FR','RR','RL'];
+  for(const w of order){if(m!=='camber'){s.push(mk('toeA',w));if(p)s.push(mk('toeB',w))}
+    if(m!=='toe'&&w[0]!=='S'){s.push(mk('camA',w));if(p)s.push(mk('camB',w))}}
+  if(m!=='camber')s.push(mk('close'));return s}
+$('goBtn').onclick=()=>{if(viewing){viewing=null;renderHome();return}
+  const m=st.mode;run(m==='camber'?'Camber, all four':m==='both'?'Toe and camber':'Toe lap',lapSteps(m),c=>{
+    const r=R(),entry={id:uid(),time:Date.now(),mode:m};
+    if(m!=='camber'){if(r.toe)r.toePrev=r.toe;r.toe=solveToe(c);entry.toe=toeFrom(r.toe.psi);entry.closure=r.toe.closure}
+    if(m!=='toe'){r.cam={...(r.cam||{}),...solveCam(c)};entry.cam=Object.fromEntries(WH.map(w=>[w,r.cam[w]+floorComp(w)]))}
+    addHist(entry);save();renderHome();toast('Saved to history');
+    if(m!=='camber'&&r.toe.closure!=null&&Math.abs(r.toe.closure)>2)showBanner('Gyro drift was high','The phone drifted '+Math.abs(r.toe.closure).toFixed(1)+'° during the lap. Run the lap again a little quicker.',true)})};
+document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>{st.mode=b.dataset.m;save();renderHome()});
+$('helpBtn').onclick=()=>{openSheet('Placing the jig',`<div class="tabs2"><button data-hm="toe" aria-pressed="true">For toe</button><button data-hm="cam" aria-pressed="false">For camber</button></div><div id="helpPlace">${placeSVG('FL','toe')}</div>
+  <ul class="tips"><li><b>Toe:</b> jig level along the top of the rim, one tip either side of 12 o'clock.</li><li><b>Camber:</b> jig upright on the front edge of the rim.</li><li>Both tips sit on the flat metal face of the rim lip. Not the tyre, not the rounded outer edge.</li><li>Chalk a mark at each tip. Every later reading goes back on the same marks.</li><li>Phone screen facing you, rubber band over the top of the phone so it can't slide when the jig is flipped.</li><li>Let go, or hold it very lightly. The app waits until it's still, then beeps.</li></ul>
+  <h3>Before you start</h3><ul class="tips"><li>Flattest floor you have. Steering wheel centred, wheels straight.</li><li>Roll the car back and forth a metre so the suspension settles, and again after each adjustment.</li><li>Tyre pressures set to spec.</li></ul>`);document.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-hm]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('helpPlace').innerHTML=placeSVG('FL',b.dataset.hm)})};
+$('car').onclick=e=>{const g=e.target.closest('.wh');if(g)openWheel(g.dataset.w)};
+$('car').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.wh')){e.preventDefault();openWheel(e.target.closest('.wh').dataset.w)}};
+
+/* ================= wheel sheet ================= */
+let shW=null,shMode='toe';
+function openSheet(title,html){$('shTitle').textContent=title;$('shBody').innerHTML=html;$('sheet').hidden=false;$('sheetBg').hidden=false;$('shClose').focus()}
+function closeSheet(){$('sheet').hidden=true;$('sheetBg').hidden=true;shW=null}
+$('shClose').onclick=closeSheet;$('sheetBg').onclick=closeSheet;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeSheet()});
+function openWheel(w){shW=w;renderWheel()}
+function renderWheel(){const w=shW,c=current(),o=c.o,f=w[0]==='F';
+  const toe=o&&!(o.split&&w[0]==='R')?o[w]:null,cam=c.cam[w]!=null?c.cam[w]+floorComp(w):null,cas=c.cas[w];
+  let h=gauge('Toe',toe,'toe',w)+gauge('Camber',cam,'cam',w)+(cas?gauge('Caster',cas.cas,'cas',w):'');
+  if(o&&o.split&&w[0]==='R')h+=`<p class="mute">Rear toe per wheel needs the body reference (Setup, Options). Rear total: <b>${fa(o.rTot)}</b>.</p>`;
+  if(toe==null&&cam==null)h+=`<p class="mute">No readings for this wheel yet.</p>`;
+  h+=`<div class="acts">${c.r.toe&&!viewing?`<button class="go" id="aToe">Adjust toe live</button>`:`<button class="go" id="aLap">Measure toe on all four</button>`}
+     <button id="aCamLive">Adjust camber live</button><button class="quiet" id="aCam">Measure camber on this wheel</button>${f?'<button class="quiet" id="aCas">Measure caster</button>':''}</div>
+  <h3>Where the jig goes</h3><div class="tabs2"><button data-pm="toe" aria-pressed="${shMode==='toe'}">For toe</button><button data-pm="cam" aria-pressed="${shMode==='cam'}">For camber</button></div>${placeSVG(w,shMode)}
+  <ul class="tips mute">${shMode==='toe'?'<li>Jig level along the top of the rim, tips either side of 12 o\'clock.</li><li>Both tips fully on the flat metal face of the lip, not the tyre or the rounded edge.</li><li>Chalk a mark at each tip so the next reading lands on the same spots.</li>':'<li>Jig upright on the front edge of the rim, tips either side of 3 or 9 o\'clock.</li><li>Both tips on the flat metal face of the lip.</li><li>Use the same spot every time; chalk helps.</li>'}</ul>`;
+  openSheet(W[w],h);
+  document.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{shMode=b.dataset.pm;renderWheel()});
+  if($('aToe'))$('aToe').onclick=()=>{closeSheet();liveToe(w)};
+  if($('aLap'))$('aLap').onclick=()=>{closeSheet();st.mode='toe';viewing=null;$('goBtn').click()};
+  $('aCamLive').onclick=()=>{closeSheet();liveCam(w)};
+  $('aCam').onclick=()=>{closeSheet();const s=[mk('camA',w)];if(st.set.prec||!st.set.jigCamN)s.push(mk('camB',w));
+    run('Camber, '+W[w].toLowerCase(),s,c=>{const r=R();r.cam={...(r.cam||{}),...solveCam(c)};addHist({id:uid(),time:Date.now(),mode:'camber',cam:{[w]:r.cam[w]+floorComp(w)}});save();renderHome();openWheel(w)})};
+  if($('aCas'))$('aCas').onclick=()=>{closeSheet();run('Caster, '+W[w].toLowerCase(),[mk('cHL',w),mk('cCL',w),mk('cHR',w),mk('cCR',w)],c=>{const r=R();r.cas={...(r.cas||{}),[w]:solveCas(c,w)};
+    addHist({id:uid(),time:Date.now(),mode:'caster',cas:{[w]:r.cas[w].cas}});save();renderHome();openWheel(w);if(Math.abs(r.cas[w].sweep)<25||Math.abs(r.cas[w].sweep)>60)toast(`Steering sweep was ${Math.abs(r.cas[w].sweep).toFixed(0)}°. Aim for about 40° in total.`)})};
+}
+
+/* ================= live adjust ================= */
+function liveShell(title,txt){$('ovPlace').innerHTML='';Object.assign(RN,{on:true,live:true});overlay(true);start();$('ovTitle').textContent=title;$('ovText').textContent=txt;$('ovBig').hidden=false;$('ovProg').parentNode.hidden=true;$('ovGauge').hidden=false;
+  $('ovBtns').innerHTML='<button class="quiet" id="lvRe">Re-reference</button><button class="go" id="lvDone">Done</button>'}
+function liveToe(w){const an={FL:'RL',FR:'RR',RL:'FL',RR:'FR'}[w];
+  run('Live toe: reference',[mk('anchor',an)],c=>{const a=c[an+'.anchor'];liveShell('Live toe, '+W[w].toLowerCase(),`${W[w]}: ${TOE_PLACE}. Turn the tie rod, put the jig back, read.`);
+    $('ovMini').innerHTML=carSVG({mini:true,hl:w});$('ovCount').textContent='Live';say(`Now ${W[w]}.`);
+    const L=R().toe,t0=a.t;let last=null;
+    $('lvRe').onclick=()=>{stopRun();liveToe(w)};$('lvDone').onclick=()=>{stopRun();if(last!=null)toast('Live reading '+fa(last)+'. Run a full lap to confirm.')};
+    (function lt(){if(!RN.live)return;const x=win(800),lv=levelInfo('toe',x.G);showLevel(lv);
+      if(x.U.length>3){const psi={...L.psi};psi[w]=L.psi[an]+(mean(x.U)-a.U)-(1-st.set.scale)*(mean(x.A)-a.A)-(L.drift||0)*(performance.now()-400-t0)/1000;
+        const o=toeFrom(psi),rearSplit=o.split&&w[0]==='R',v=rearSplit?o.rTot:o[w],steady=sd(x.U)<0.05;last=v;
+        $('ovBig').textContent=fa(v);$('ovBig').style.opacity=steady?1:.45;
+        const g=rearSplit?tgt('tot','R'):tgt('toe',w),ok=Math.abs(v-g.t)<=g.tol;$('ovBig').className=ok?'ok':'bad';
+        setStat(!steady?'Settling…':ok?'In spec':(v>g.t?'Too much toe-in: lengthen toward toe-out':'Too much toe-out: adjust toward toe-in'),steady?(ok?'cap':'hold'):'');
+        $('ovGauge').innerHTML=gauge(rearSplit?'Rear total':'Toe',v,rearSplit?'tot':'toe',w)+`<p class="mute">${w[0]==='F'?'Front':'Rear'} total ${fa(w[0]==='F'?o.fTot:o.rTot)}</p>`}
+      setTimeout(lt,200)})()})}
+function liveCam(w){liveShell('Live camber, '+W[w].toLowerCase(),`${W[w]}: ${CAM_PLACE}, phone right way up.`);$('ovMini').innerHTML=carSVG({mini:true,hl:w});$('ovCount').textContent='Live';
+  let last=null;$('lvRe').hidden=true;$('lvDone').onclick=()=>{stopRun();if(last!=null){const r=R();r.cam={...(r.cam||{}),[w]:last-floorComp(w)};save();renderHome();toast('Camber '+fa(last)+' saved for '+W[w].toLowerCase())}};
+  (function lc(){if(!RN.live)return;const x=win(700);if(x.G.length>3){const lv=levelInfo('cam',x.G);showLevel(lv);const v=camberOf(meanG(x.G))-st.set.jigCam+floorComp(w);last=v;
+    $('ovBig').textContent=fa(v);const ok=inSpec(v,'cam',w);$('ovBig').className=ok?'ok':'bad';setStat(ok?'In spec':'Out of spec',ok?'cap':'hold');$('ovGauge').innerHTML=gauge('Camber',v,'cam',w)}
+    setTimeout(lc,200)})()}
+
+/* ================= history ================= */
+function addHist(e){const h=st.hist[car().id]||(st.hist[car().id]=[]);h.unshift(e);if(h.length>100)h.length=100}
+function histText(e){const p=[];if(e.toe)p.push(`Toe front ${fa(e.toe.fTot)} (L ${fa(e.toe.FL)}, R ${fa(e.toe.FR)}), rear ${fa(e.toe.rTot)}`+(e.toe.thrust!=null?`, thrust ${fa(e.toe.thrust)}`:''));
+  if(e.cam)p.push('Camber '+Object.entries(e.cam).map(([w,v])=>`${w} ${fa(v)}`).join(', '));if(e.cas)p.push('Caster '+Object.entries(e.cas).map(([w,v])=>`${w} ${fa(v)}`).join(', '));return p.join('. ')}
+function renderHist(){const h=st.hist[car().id]||[];$('histCar').textContent=`${car().name}: ${h.length} saved result${h.length===1?'':'s'}.`;
+  $('histList').innerHTML=h.length?h.map(e=>`<div class="item"><div class="grow"><b>${esc(e.label||({toe:'Toe lap',camber:'Camber',both:'Toe and camber',caster:'Caster'}[e.mode]||'Result'))}</b><small>${new Date(e.time).toLocaleString()}</small><small>${esc(histText(e))}</small></div>
+    <div class="row" style="flex-direction:column">${e.toe?`<button class="quiet" data-hv="${e.id}" style="min-height:40px">Show</button>`:''}<button class="quiet" data-hd="${e.id}" style="min-height:40px">Delete</button></div></div>`).join(''):'<p>Nothing saved yet. Each lap you finish is saved here automatically.</p>';}
+$('histList').onclick=e=>{const v=e.target.dataset.hv,d=e.target.dataset.hd,h=st.hist[car().id]||[];
+  if(d){if(e.target.dataset.c){st.hist[car().id]=h.filter(x=>x.id!==d);save();renderHist()}else{e.target.dataset.c=1;e.target.textContent='Sure?'}}
+  if(v){const x=h.find(y=>y.id===v);if(x&&x.toe){viewing={time:x.time,cam:x.cam?Object.fromEntries(Object.entries(x.cam).map(([w,c])=>[w,c-floorComp(w)])):{},cas:{},toe:{psiFake:true},o:x.toe};show('home')}}};
+$('expBtn').onclick=()=>{try{const b=new Blob([JSON.stringify({exported:new Date().toISOString(),cars:st.cars,history:st.hist},null,1)],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='phone-align-history.json';document.body.appendChild(a);a.click();a.remove();$('expMsg').textContent='Downloaded.'}catch(e){$('expMsg').textContent='Download was blocked here. Use Copy instead.'}};
+$('copyBtn').onclick=async()=>{const e=(st.hist[car().id]||[])[0];if(!e){$('expMsg').textContent='Nothing to copy yet.';return}
+  const t=`${car().name}, ${new Date(e.time).toLocaleString()}: ${histText(e)}.`;try{await navigator.clipboard.writeText(t);$('expMsg').textContent='Copied.'}catch(x){$('expMsg').textContent=t}};
+
+/* ================= setup ================= */
+function renderSetup(){
+  const cal=[['acc','Accelerometer zero','Phone flat on a table, screen up then down.',st.set.bias_done],['gyro','Gyro scale','Jig against a wall, one full turn.',st.set.scale_done],
+    ['jig','Learn the jig','Automatic: your first lap takes flip readings.',st.set.jigYawN>0],['floor','Floor slope (optional)','For camber: measures this parking spot once.',!!st.set.floor]];
+  $('calSteps').innerHTML=cal.map(([id,n,d,done],i)=>`<div class="step ${done?'done':''}"><i>${done?'✓':i+1}</i><div class="grow"><b>${n}</b><div class="mute" style="font-size:14px">${d}</div></div>${id==='jig'?'':`<button class="${done?'quiet':'go'}" data-cal="${id}" style="min-height:44px">${done?'Redo':'Start'}</button>`}</div>`).join('');
+  const c=car();$('cName').value=c.name;$('cRim').value=c.rim;
+  $('cPreset').innerHTML=Object.entries(SPECS).map(([k,v])=>`<option value="${k}" ${c.preset===k?'selected':''}>${esc(v.name)}</option>`).join('')+`<option value="custom" ${c.preset==='custom'?'selected':''}>Custom</option>`;
+  const SP=[['fToe','Front total toe'],['fToeTol','± front toe'],['rToe','Rear total toe'],['rToeTol','± rear toe'],['fCam','Front camber'],['fCamTol','± front camber'],['rCam','Rear camber'],['rCamTol','± rear camber'],['cas','Caster'],['casTol','± caster'],['thrTol','± thrust angle']];
+  $('cSpec').innerHTML=SP.map(([k,n])=>`<div><label for="sp_${k}">${n}</label><input id="sp_${k}" type="number" inputmode="decimal" step="0.01" value="${+c.spec[k].toFixed(3)}"></div>`).join('');
+  $('oVoice').checked=st.set.voice;$('oDm').checked=st.set.dm;$('oPrec').checked=st.set.prec;$('oBody').checked=st.set.body;$('carDel').disabled=st.cars.length<2;
+}
+$('calSteps').onclick=e=>{const id=e.target.dataset.cal;if(!id)return;
+  if(id==='acc')run('Accelerometer zero',[mk('flatUp'),mk('flatDn')],c=>{const u=c.flatUp.g,d=c.flatDn.g,f=u[2]<0?-1:1;st.set.sign*=f;st.set.bias=(u[2]*f+d[2]*f)/2;st.set.bias_done=true;save();show('setup');
+    $('calMsg').textContent=`Accelerometer zero set (${(Math.atan(st.set.bias/9.81)*D).toFixed(2)}° correction).`});
+  if(id==='gyro')run('Gyro scale',[mk('scA'),mk('scB')],c=>{const d=c.scB.A-c.scA.A;show('setup');
+    if(Math.abs(Math.abs(d)-360)>30){$('calMsg').textContent=`The gyro saw ${Math.abs(d).toFixed(0)}°, not one full turn. Try again.`;return}
+    st.set.scale=360/Math.abs(d);st.set.scale_done=true;save();$('calMsg').textContent=`Gyro read ${Math.abs(d).toFixed(2)}° for one turn. Correction saved.`});
+  if(id==='floor'){const s=[];for(const w of ['FL','FR','RR','RL'])s.push(mk('flOut',w),mk('flIn',w));
+    run('Floor slope',s,c=>{const phi={};for(const w of WH)phi[w]=(slopeOf(c[w+'.flOut'].g)-slopeOf(c[w+'.flIn'].g))/2;st.set.floor={phi,time:Date.now()};save();show('setup');
+      $('calMsg').textContent='Floor slope saved: '+WH.map(w=>`${w} ${fa(phi[w])}`).join(', ')+'. Park in the same spot each time.'})}};
+$('cName').oninput=e=>{car().name=e.target.value||'Car';save();$('carName').textContent=car().name};
+$('cRim').oninput=e=>{const v=parseFloat(e.target.value);if(v>8&&v<30){car().rim=v;save()}};
+$('cPreset').onchange=e=>{const k=e.target.value;car().preset=k;if(SPECS[k])car().spec={...SPECS[k].s};save();renderSetup()};
+$('cSpec').oninput=e=>{const v=parseFloat(e.target.value);if(isNaN(v))return;car().spec[e.target.id.slice(3)]=v;car().preset='custom';$('cPreset').value='custom';save()};
+$('carAdd').onclick=()=>{const c=newCar('Car '+(st.cars.length+1));st.cars.push(c);st.carId=c.id;save();renderSetup();$('cName').focus();$('cName').select()};
+$('carDel').onclick=e=>{if(st.cars.length<2)return;if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Tap again to delete';return}
+  const id=car().id;st.cars=st.cars.filter(c=>c.id!==id);delete st.res[id];delete st.hist[id];st.carId=st.cars[0].id;save();renderSetup()};
+$('oVoice').onchange=e=>{st.set.voice=e.target.checked;save()};$('oDm').onchange=e=>{st.set.dm=e.target.checked;save()};
+$('oPrec').onchange=e=>{st.set.prec=e.target.checked;save()};$('oBody').onchange=e=>{st.set.body=e.target.checked;save()};
+$('sample').onclick=()=>{const r=R(),b=180;r.toe={psi:{FL:b+90-0.1,FR:b-90+0.18,RL:b+90-0.22,RR:b-90+0.17},closure:0.3,drift:0.005,dur:70,flips:true,time:Date.now(),sample:true};
+  r.cam={FL:-0.62,FR:-0.41,RL:-1.55,RR:-1.9};r.cas={FL:{cas:3.9,sweep:40},FR:{cas:3.6,sweep:41}};addHist({id:uid(),time:Date.now(),mode:'both',label:'Sample result',toe:toeFrom(r.toe.psi),cam:r.cam});save();toast('Sample loaded');show('home')};
+$('wipe').onclick=e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Tap again to clear';return}st.res[car().id]={};st.hist[car().id]=[];save();e.target.dataset.c='';e.target.textContent="Clear this car's results";toast('Cleared')};
+
+/* car picker */
+$('carBtn').onclick=()=>{openSheet('Choose car',`<div class="list">${st.cars.map(c=>`<button class="${c.id===st.carId?'go':'quiet'}" data-car="${c.id}" style="justify-content:flex-start">${esc(c.name)}</button>`).join('')}<button class="quiet" id="pickAdd">Add a car</button></div>`);
+  document.querySelectorAll('[data-car]').forEach(b=>b.onclick=()=>{st.carId=b.dataset.car;viewing=null;save();closeSheet();renderHome()});
+  $('pickAdd').onclick=()=>{closeSheet();show('setup');$('carAdd').click()}};
+
+/* ================= views ================= */
+function show(v){for(const id of ['home','history','setup'])$('v-'+id).hidden=id!==v;if(v==='home')renderHome();if(v==='history')renderHist();if(v==='setup')renderSetup();
+  try{history.replaceState(null,'',v==='home'?location.pathname:'#'+v)}catch(e){}window.scrollTo(0,0)}
+$('histBtn').onclick=()=>show('history');$('setBtn').onclick=()=>show('setup');
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>show('home'));
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);show(['history','setup'].includes(h)?h:'home')});
+
+/* history "show" view: wrap current() */
+const _cur=current;
+current=function(){if(viewing&&viewing.o)return{o:viewing.o,cam:viewing.cam||{},cas:{},toeTime:viewing.time,r:viewing};return _cur()};
+
+/* live sensor panel + status dot */
+let lastN=[0,0,performance.now()];
+setInterval(()=>{if(S.nO||S.nM||S.sim){$('dot').className='on';$('dot').title=S.absolute?'Sensors on (compass mode)':'Sensors on'}
+  if($('v-setup').hidden)return;const x=win(600);
+  if(x.G.length){const g=meanG(x.G);$('sC').textContent=fa(camberOf(g));$('sL').textContent=fa(slopeOf(g))}
+  if(x.U.length)$('sH').textContent=(((mean(x.U)%360)+360)%360).toFixed(2)+'°';
+  const t=performance.now();if(t-lastN[2]>1000){$('sR').textContent=`${Math.round((S.nO-lastN[0])*1000/(t-lastN[2]))} / ${Math.round((S.nM-lastN[1])*1000/(t-lastN[2]))} Hz`;lastN=[S.nO,S.nM,t]}
+  $('sInfo').textContent=`Gyro correction ${st.set.scale.toFixed(4)}, accelerometer zero ${st.set.bias.toFixed(3)} m/s², jig yaw ${fa(st.set.jigYaw)}, jig tilt ${fa(st.set.jigCam)}.`},300);
+
+/* start sensors on first touch anywhere, so the status dot is live */
+addEventListener('pointerdown',()=>{if(!S.on)start()},{once:true});
+
+/* offline install */
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+const h0=location.hash.slice(1);show(['history','setup'].includes(h0)?h0:'home');
+window.__align={S,st,RN,ingestR,ingestG,toeFrom,start,get res(){return R()}};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "Phone Align",
+  "short_name": "Align",
+  "description": "Wheel alignment with your phone and a 3D-printed jig: toe, camber and caster.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e6e7e1",
+  "theme_color": "#e6e7e1",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
